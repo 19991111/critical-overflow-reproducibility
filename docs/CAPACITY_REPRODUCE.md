@@ -1,39 +1,49 @@
 # When Pooled Models Misprice Capacity Under Online Routing
 
-## Download and verify
+## Quick start
 
-Download `nrl_reproducibility_package.zip` from the [capacity-planning release](https://github.com/19991111/critical-overflow-reproducibility/releases/tag/capacity-planning-v2026.11). On Linux, verify the archive before you extract it.
+Use Linux and Python 3.11 or later. The checks use the Python standard library.
+
+```sh
+git clone --depth 1 https://github.com/19991111/critical-overflow-reproducibility.git
+cd critical-overflow-reproducibility
+python3 -B tools/reproduce_capacity.py --out runs/capacity
+```
+
+The runner downloads the [fixed release](https://github.com/19991111/critical-overflow-reproducibility/releases/tag/capacity-planning-v2026.11), verifies its SHA-256 checksum, and extracts it to `runs/capacity/nrl_reproducibility_package/`. Allow several minutes for the checks. Use a new output directory for each run.
+
+A successful run prints `ALL EXTERNAL REPRODUCIBILITY CHECKS PASSED.` and `9/9 corrupted datasets rejected deterministically`. The checks recompute selected exact recursions, interval bounds, and numerical solutions to ordinary differential equations. They also verify 72 data file hashes and check the archived simulation and 27-day Google Borg summaries. These checks use the saved summaries for the Borg and Monte Carlo results. The [Google cluster trace documentation](https://github.com/google/cluster-data/blob/master/ClusterData2011_2.md) describes the original dataset.
+
+### Use a local archive or extract only
+
+Download the [ZIP](https://github.com/19991111/critical-overflow-reproducibility/releases/download/capacity-planning-v2026.11/nrl_reproducibility_package.zip) if you need to transfer it to another machine. Pass its path to the runner. To prepare files for plotting, add `--prepare-only`.
+
+```sh
+python3 -B tools/reproduce_capacity.py --archive /path/to/nrl_reproducibility_package.zip --out runs/capacity-offline
+```
+
+### Run the ZIP directly
+
+If you downloaded the ZIP without cloning the repository, run these commands in a fresh directory that contains the ZIP.
 
 ```sh
 printf '%s  %s\n' \
   'c9d1f49827b82801d3547ba0fd3e851d2979b54ab4fc3ad61664e932fe2eabb5' \
-  'nrl_reproducibility_package.zip' | sha256sum --check
-unzip nrl_reproducibility_package.zip
-cd nrl_reproducibility_package
-```
-
-The checksum command should print `nrl_reproducibility_package.zip: OK`. Extract the archive in a fresh directory.
-
-## Run the checks
-
-Use Python 3. The checks use the standard library.
-
-```sh
-python3 -B reproduce_checks.py
+  'nrl_reproducibility_package.zip' | sha256sum --check &&
+unzip nrl_reproducibility_package.zip &&
+cd nrl_reproducibility_package &&
+python3 -B reproduce_checks.py &&
 python3 -B scripts/verify_sprint_extensions.py --test-tamper
 ```
 
-The first command should end with `ALL EXTERNAL REPRODUCIBILITY CHECKS PASSED.` The second should report `9/9 corrupted datasets rejected deterministically`.
-
-The checks recompute selected exact recursions, interval bounds, and numerical ODE solutions. They verify 72 data file hashes and check the saved simulation and 27-day Google Borg replay summaries. Raw Google Borg task-event shards are available from the original trace source cited in the paper. These commands use the saved summaries for the Borg and Monte Carlo results.
-
 ## Regenerate the six figures
 
-Install NumPy and Matplotlib in a Python virtual environment. Put a C++17-capable `g++` on your path. Run these commands from the extracted archive.
+Enter the extracted `nrl_reproducibility_package/` directory. The first line below uses the quick-start output path. Figure generation uses Python 3.13, a C++17 compiler, and the package versions below. The tested environment used Python 3.13.5 and GCC 14.2.0.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install numpy matplotlib
+cd runs/capacity/nrl_reproducibility_package
+python3.13 -m venv .venv
+.venv/bin/python -m pip install numpy==2.5.5 matplotlib==3.11.2
 MPLBACKEND=Agg .venv/bin/python -B src/plotting/capacity_figures.py --out-dir ../figures
 ```
 
